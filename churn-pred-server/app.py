@@ -1,0 +1,118 @@
+from fastapi import FastAPI, Request
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import HTMLResponse
+from fastapi.templating import Jinja2Templates
+import os
+import sys
+import uvicorn
+from fastapi.middleware.cors import CORSMiddleware
+
+# Add current directory to Python path
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+
+import config
+from api.routes import router, load_training_status
+from ml import train
+
+app = FastAPI(title="ChurnGuard Prediction Server")
+
+# CORS — allow React dev server to reach API
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Mount Static Files
+app.mount("/static", StaticFiles(directory="static"), name="static")
+
+# Initialize Jinja2 Templates
+templates = Jinja2Templates(directory="templates")
+
+# Include REST Router
+app.include_router(router)
+
+from ml import scheduler
+
+@app.on_event("startup")
+def startup_event():
+    if not initialize_app():
+        print("CRITICAL ERROR: Application initialization failed!")
+    scheduler.start_scheduler()
+
+@app.on_event("shutdown")
+def shutdown_event():
+    scheduler.stop_scheduler()
+
+
+# Web UI Routes
+@app.get("/", response_class=HTMLResponse)
+async def dashboard(request: Request):
+    return templates.TemplateResponse("dashboard.html", {"request": request})
+
+@app.get("/customers", response_class=HTMLResponse)
+async def customers(request: Request):
+    return templates.TemplateResponse("customers.html", {"request": request})
+
+@app.get("/performance", response_class=HTMLResponse)
+async def performance(request: Request):
+    return templates.TemplateResponse("performance.html", {"request": request})
+
+@app.get("/retraining", response_class=HTMLResponse)
+async def retraining(request: Request):
+    return templates.TemplateResponse("retraining.html", {"request": request})
+
+def initialize_app():
+    """
+    Validates environment, initializes database, pre-populates prediction table if empty,
+    and runs first-time model training if missing.
+    """
+    print("=== ChurnGuard FastAPI System Initializing ===")
+    
+    # Check if dataset exists
+    if not os.path.exists(config.DATA_PATH):
+        print(f"CRITICAL ERROR: Dataset not found at: {config.DATA_PATH}")
+        print("Please place telecom_churn_data.csv in the data/ directory.")
+        return False
+        
+    # Check if model exists, if not, train it
+    if not os.path.exists(config.MODEL_PATH) or not os.path.exists(os.path.join(config.MODEL_DIR, 'training_info.json')):
+        print("No pre-trained model found. Initiating first-time model training pipeline...")
+        try:
+            train.train_model()
+            print("First-time training pipeline completed successfully!")
+        except Exception as e:
+            print(f"CRITICAL ERROR during training: {e}")
+            return False
+    else:
+        print("Loaded existing pre-trained model and evaluation metrics.")
+        
+    # Initialize SQLite Database
+    try:
+        from ml import database
+        import pandas as pd
+        from ml import predict
+        
+        database.init_db()
+        
+        # Pre-populate DB if empty
+        db_stats = database.get_prediction_stats()
+        if db_stats['total'] == 0:
+            print("Predictions database is empty. Pre-populating with baseline predictions...")
+            df = pd.read_csv(config.DATA_PATH, nrows=150)
+            predictions = predict.predict_batch(df)
+            database.store_predictions(predictions, batch_id="baseline-init-batch")
+            print(f"Successfully pre-populated predictions DB with {len(predictions)} records.")
+    except Exception as e:
+        print(f"ERROR initializing/populating database: {e}")
+        return False
+        
+    load_training_status()
+    print("=== Initialization Completed successfully ===")
+    return True
+
+if __name__ == '__main__':
+    # Start uvicorn server; initialization is handled by startup_event
+    uvicorn.run("app:app", host=config.HOST, port=config.PORT, reload=config.DEBUG)

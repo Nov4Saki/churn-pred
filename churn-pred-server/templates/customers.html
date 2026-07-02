@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+
+{% block title %}Customer Insights — ChurnGuard{% endblock %}
+{% block page_title %}Customer Predictions{% endblock %}
+
+{% block content %}
+<div class="space-y-6" id="customers-app">
+    <!-- Page Header Info -->
+    <div>
+        <h2 class="text-2xl font-extrabold text-slate-900 tracking-tight">Customer Predictions</h2>
+        <p class="text-sm text-slate-500">Monitor and manage customer accounts with live churn probability estimates from the ML model.</p>
+    </div>
+
+    <!-- Filters Section -->
+    <div class="premium-card p-6">
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <div class="relative">
+                <input
+                    id="search-query"
+                    type="text"
+                    placeholder="Search by name, ID, or email..."
+                    class="h-10 w-full rounded-md border border-slate-200 bg-white px-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500/50 focus:outline-none focus:ring-2 focus:ring-indigo-500/15"
+                />
+            </div>
+            <div class="relative">
+                <select id="filter-risk" class="h-10 w-full rounded-md border border-slate-200 bg-white px-4 text-sm text-slate-700 focus:border-indigo-500/50 focus:outline-none focus:ring-2 focus:ring-indigo-500/15">
+                    <option value="all">All Risk Levels</option>
+                    <option value="high">High Risk</option>
+                    <option value="medium">Medium Risk</option>
+                    <option value="low">Low Risk</option>
+                </select>
+            </div>
+            <div class="relative">
+                <select id="filter-subscription" class="h-10 w-full rounded-md border border-slate-200 bg-white px-4 text-sm text-slate-700 focus:border-indigo-500/50 focus:outline-none focus:ring-2 focus:ring-indigo-500/15">
+                    <option value="all">All Subscriptions</option>
+                    <option value="Basic">Basic</option>
+                    <option value="Standard">Standard</option>
+                    <option value="Premium">Premium</option>
+                    <option value="Enterprise">Enterprise</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sorting and Results Count -->
+    <div class="flex items-center justify-between">
+        <p class="text-sm text-slate-500 font-medium" id="results-count">Loading customers...</p>
+        <button id="toggle-sort" class="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-600 hover:text-indigo-700">
+            Sort by Risk (High to Low)
+        </button>
+    </div>
+
+    <!-- Customers Table -->
+    <div class="premium-card overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full min-w-[840px] text-left text-sm text-slate-700">
+                <thead>
+                    <tr class="border-y border-slate-100 bg-white text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                        <th class="px-6 py-4">Customer Details</th>
+                        <th class="px-6 py-4">Subscription</th>
+                        <th class="px-6 py-4">Churn Probability</th>
+                        <th class="px-6 py-4">Risk Level</th>
+                        <th class="px-6 py-4">Tenure</th>
+                        <th class="px-6 py-4">Monthly Spend</th>
+                    </tr>
+                </thead>
+                <tbody id="customers-table-body">
+                    <!-- Table rows loading placeholder -->
+                    {% for i in range(6) %}
+                    <tr class="border-b border-slate-200 last:border-0 animate-pulse">
+                        <td class="px-6 py-5"><div class="h-4 bg-slate-200 rounded w-2/3"></div></td>
+                        <td class="px-6 py-5"><div class="h-4 bg-slate-200 rounded w-1/2"></div></td>
+                        <td class="px-6 py-5"><div class="h-4 bg-slate-200 rounded w-3/4"></div></td>
+                        <td class="px-6 py-5"><div class="h-4 bg-slate-200 rounded w-1/3"></div></td>
+                        <td class="px-6 py-5"><div class="h-4 bg-slate-200 rounded w-1/4"></div></td>
+                        <td class="px-6 py-5"><div class="h-4 bg-slate-200 rounded w-1/3"></div></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/customers.js"></script>
+{% endblock %}

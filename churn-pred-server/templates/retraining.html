@@ -1,0 +1,156 @@
+{% extends 'base.html' %}
+
+{% block title %}Model Retraining — ChurnGuard{% endblock %}
+{% block page_title %}Model Retraining{% endblock %}
+
+{% block content %}
+<div class="space-y-6" id="retraining-app">
+    <!-- Page Header Info -->
+    <div>
+        <h2 class="text-2xl font-extrabold text-slate-900 tracking-tight">Model Retraining</h2>
+        <p class="text-sm text-slate-500">Configure parameters, schedule jobs, and monitor training performance logs.</p>
+    </div>
+
+    <!-- Training Status Banner -->
+    <section class="premium-card p-6">
+        <div class="flex items-center justify-between gap-4 mb-6">
+            <div>
+                <h3 class="text-base font-bold text-slate-800">Training Status</h3>
+                <p class="text-xs text-slate-500">Current model training execution status</p>
+            </div>
+            <span id="training-status-badge" class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold uppercase text-slate-600">
+                Loading...
+            </span>
+        </div>
+        <div class="grid grid-cols-1 gap-6 sm:grid-cols-3">
+            <div class="flex items-center gap-3">
+                <div>
+                    <p class="text-xs text-slate-500 font-medium">Last Training</p>
+                    <p class="text-sm font-bold text-slate-900" id="status-last-training">-</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-3">
+                <div>
+                    <p class="text-xs text-slate-500 font-medium">Current Version</p>
+                    <p class="text-sm font-bold text-slate-900" id="status-current-version">-</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-3">
+                <div>
+                    <p class="text-xs text-slate-500 font-medium">Current Accuracy</p>
+                    <p class="text-sm font-bold text-slate-900" id="status-current-accuracy">-</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Configuration Form and History -->
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <!-- Configuration Form (Takes 2 columns in large screens) -->
+        <section class="premium-card p-6 lg:col-span-2">
+            <h3 class="text-base font-bold text-slate-800 mb-5">Retraining Configuration</h3>
+            <form id="retrain-form" class="space-y-4">
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                        <label class="mb-1.5 block text-xs font-semibold text-slate-500 uppercase tracking-wider">Algorithm</label>
+                        <select id="config-algo" class="h-10 w-full rounded-md border border-slate-200 bg-white px-4 text-sm text-slate-700 focus:border-indigo-500/50 focus:outline-none focus:ring-2 focus:ring-indigo-500/15">
+                            <option value="XGBoost">XGBoost Classifier</option>
+                            <option value="RandomForest" disabled>Random Forest (Coming Soon)</option>
+                            <option value="LightGBM" disabled>LightGBM (Coming Soon)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="mb-1.5 block text-xs font-semibold text-slate-500 uppercase tracking-wider">Max Training Iterations (Estimators)</label>
+                        <input id="config-estimators" type="number" min="10" max="500" value="150" class="h-10 w-full rounded-md border border-slate-200 bg-white px-4 text-sm text-slate-900 focus:border-indigo-500/50 focus:outline-none focus:ring-2 focus:ring-indigo-500/15" />
+                    </div>
+                    <div>
+                        <label class="mb-1.5 block text-xs font-semibold text-slate-500 uppercase tracking-wider">Max Depth</label>
+                        <input id="config-max-depth" type="number" min="2" max="15" value="6" class="h-10 w-full rounded-md border border-slate-200 bg-white px-4 text-sm text-slate-900 focus:border-indigo-500/50 focus:outline-none focus:ring-2 focus:ring-indigo-500/15" />
+                    </div>
+                    <div>
+                        <label class="mb-1.5 block text-xs font-semibold text-slate-500 uppercase tracking-wider">Learning Rate</label>
+                        <input id="config-lr" type="number" step="0.01" min="0.01" max="1.0" value="0.10" class="h-10 w-full rounded-md border border-slate-200 bg-white px-4 text-sm text-slate-900 focus:border-indigo-500/50 focus:outline-none focus:ring-2 focus:ring-indigo-500/15" />
+                    </div>
+                    <div>
+                        <label class="mb-1.5 block text-xs font-semibold text-slate-500 uppercase tracking-wider">Validation Split</label>
+                        <select id="config-split" class="h-10 w-full rounded-md border border-slate-200 bg-white px-4 text-sm text-slate-700 focus:border-indigo-500/50 focus:outline-none focus:ring-2 focus:ring-indigo-500/15">
+                            <option value="80/20">80% Train / 20% Test</option>
+                            <option value="70/30">70% Train / 30% Test</option>
+                            <option value="90/10">90% Train / 10% Test</option>
+                        </select>
+                    </div>
+                    <div class="flex items-center gap-2.5 self-end pb-3">
+                        <input id="config-deploy" type="checkbox" checked class="h-4.5 w-4.5 rounded border-slate-200 text-indigo-600 focus:ring-indigo-500/30 bg-white" />
+                        <label for="config-deploy" class="text-sm font-semibold text-slate-700 select-none">Auto-deploy after successful training</label>
+                    </div>
+                </div>
+                <div class="pt-4 border-t border-slate-200 mt-6">
+                    <button type="submit" id="btn-start-training" class="premium-button inline-flex h-10 items-center gap-2 rounded-lg px-6 text-sm font-semibold text-white transition-all disabled:opacity-50">
+                        <span>Start Retraining</span>
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- Stats column -->
+        <section class="space-y-4">
+            <div class="premium-card p-5">
+                <div class="flex items-center gap-3">
+                    <div>
+                        <p class="text-xs text-slate-500 font-medium">Available Training Data</p>
+                        <p class="mt-0.5 text-xl font-extrabold text-slate-900" id="stat-data-available">-</p>
+                    </div>
+                </div>
+            </div>
+            <div class="premium-card p-5">
+                <div class="flex items-center gap-3">
+                    <div>
+                        <p class="text-xs text-slate-500 font-medium">New Data Since Last Train</p>
+                        <p class="mt-0.5 text-xl font-extrabold text-slate-900" id="stat-new-data">-</p>
+                    </div>
+                </div>
+            </div>
+            <div class="premium-card p-5">
+                <div class="flex items-center gap-3">
+                    <div>
+                        <p class="text-xs text-slate-500 font-medium">Data Quality Score</p>
+                        <p class="mt-0.5 text-xl font-extrabold text-slate-900" id="stat-quality">-</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Training History Table -->
+    <section class="premium-card p-6">
+        <h3 class="text-base font-bold text-slate-800 mb-5">Training History</h3>
+        <div class="overflow-x-auto">
+            <table class="w-full min-w-[640px] text-left text-sm text-slate-700">
+                <thead>
+                    <tr class="border-y border-slate-100 bg-white text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                        <th class="py-3 px-4">Version</th>
+                        <th class="py-3 px-4">Training Date</th>
+                        <th class="py-3 px-4">Duration</th>
+                        <th class="py-3 px-4">Accuracy</th>
+                        <th class="py-3 px-4">Status</th>
+                    </tr>
+                </thead>
+                <tbody id="history-table-body">
+                    <!-- Loading placeholder -->
+                    <tr class="border-b border-slate-200 last:border-0 animate-pulse">
+                        <td class="py-4 px-4"><div class="h-4 bg-slate-200 rounded w-1/3"></div></td>
+                        <td class="py-4 px-4"><div class="h-4 bg-slate-200 rounded w-1/2"></div></td>
+                        <td class="py-4 px-4"><div class="h-4 bg-slate-200 rounded w-1/4"></div></td>
+                        <td class="py-4 px-4"><div class="h-4 bg-slate-200 rounded w-1/5"></div></td>
+                        <td class="py-4 px-4"><div class="h-4 bg-slate-200 rounded w-1/3"></div></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/retraining.js"></script>
+{% endblock %}

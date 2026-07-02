@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard — ChurnGuard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="space-y-6" id="dashboard-app">
+    <!-- Page Header Info -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+            <h2 class="text-2xl font-extrabold text-slate-900 tracking-tight">System Overview</h2>
+            <p class="text-sm text-slate-500">Customer churn prediction KPIs, trends, and risk segmentation.</p>
+        </div>
+        <div>
+            <a href="/retraining" class="premium-button inline-flex h-10 items-center gap-2 rounded-lg px-5 text-sm font-semibold text-white">
+                Retrain Model
+            </a>
+        </div>
+    </div>
+
+    <!-- KPI Section -->
+    <section class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4" id="kpi-grid">
+        <!-- Loading skeletons -->
+        {% for i in range(4) %}
+        <div class="animate-pulse premium-card p-6 h-32">
+            <div class="h-4 bg-slate-200 rounded w-1/3 mb-4"></div>
+            <div class="h-8 bg-slate-200 rounded w-2/3"></div>
+        </div>
+        {% endfor %}
+    </section>
+
+    <!-- Performance Alert Banner -->
+    <div id="performance-alert-banner" class="hidden">
+        <div class="rounded-2xl border border-amber-200/60 bg-amber-50 p-5 flex items-start gap-4 shadow-premium">
+            <div>
+                <h4 class="text-sm font-bold text-amber-800" id="alert-title">Performance Warning</h4>
+                <p class="text-xs text-amber-700 mt-1" id="alert-message">Performance details...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Section -->
+    <section class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <!-- Churn Trend Chart -->
+        <div class="premium-card p-6">
+            <h3 class="text-base font-bold text-slate-800 mb-4">Churn Probability Trend</h3>
+            <div class="h-[300px] w-full">
+                <canvas id="churnTrendChart"></canvas>
+            </div>
+        </div>
+        <!-- Subscription Distribution Chart -->
+        <div class="premium-card p-6">
+            <h3 class="text-base font-bold text-slate-800 mb-4">Subscription Distribution</h3>
+            <div class="h-[300px] w-full">
+                <canvas id="subscriptionChart"></canvas>
+            </div>
+        </div>
+    </section>
+
+    <!-- Risk Summary Breakdown Cards -->
+    <div class="space-y-4">
+        <h3 class="text-base font-bold text-slate-800">Customer Risk Segments</h3>
+        <div class="grid grid-cols-1 gap-5 sm:grid-cols-3" id="risk-summary-grid">
+            <div class="premium-card p-6 flex items-center justify-between">
+                <div>
+                    <span class="inline-flex items-center gap-1.5 rounded bg-rose-100 px-2.5 py-0.5 text-xs font-semibold text-rose-700">High Risk</span>
+                    <p class="text-2xl font-bold mt-3 text-slate-900" id="risk-high">-</p>
+                </div>
+            </div>
+            <div class="premium-card p-6 flex items-center justify-between">
+                <div>
+                    <span class="inline-flex items-center gap-1.5 rounded bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-700">Medium Risk</span>
+                    <p class="text-2xl font-bold mt-3 text-slate-900" id="risk-medium">-</p>
+                </div>
+            </div>
+            <div class="premium-card p-6 flex items-center justify-between">
+                <div>
+                    <span class="inline-flex items-center gap-1.5 rounded bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">Low Risk</span>
+                    <p class="text-2xl font-bold mt-3 text-slate-900" id="risk-low">-</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/dashboard.js"></script>
+{% endblock %}

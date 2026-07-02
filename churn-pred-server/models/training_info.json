@@ -1,0 +1,39 @@
+{
+  "version": "v2.07.02.110651",
+  "algorithm": "XGBoost",
+  "lastTrained": "Jul 02, 2026",
+  "timestamp": "2026-07-02T11:06:51.215129",
+  "duration": "0m 49s",
+  "samples": 79999,
+  "validationSamples": 20000,
+  "metrics": {
+    "accuracy": 89.84,
+    "precision": 49.89,
+    "recall": 86.07,
+    "f1": 63.16,
+    "roc_auc": 0.947,
+    "confusion_matrix": [
+      [
+        16226,
+        1750
+      ],
+      [
+        282,
+        1742
+      ]
+    ]
+  },
+  "configuration": {
+    "algorithm": "XGBoost",
+    "features": 183,
+    "tuning_method": "random",
+    "params": {
+      "n_estimators": 100,
+      "max_depth": 4,
+      "learning_rate": 0.1
+    }
+  },
+  "savedModel": "C:\\projects\\Depi_R4\\final\\churn-pred\\churn-pred-server\\models\\churn_model.joblib",
+  "savedVersionedModel": "C:\\projects\\Depi_R4\\final\\churn-pred\\churn-pred-server\\models\\history\\churn_model_20260702_110651.joblib",
+  "status": "deployed"
+}

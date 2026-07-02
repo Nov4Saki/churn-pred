@@ -1,0 +1,134 @@
+{% extends 'base.html' %}
+
+{% block title %}Model Performance — ChurnGuard{% endblock %}
+{% block page_title %}Model Performance{% endblock %}
+
+{% block content %}
+<div class="space-y-6" id="performance-app">
+    <!-- Page Header Info -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+            <h2 class="text-2xl font-extrabold text-slate-900 tracking-tight">Model Performance</h2>
+            <p class="text-sm text-slate-500">Track and monitor ML model metrics over time.</p>
+        </div>
+        <div class="text-right">
+            <p class="text-xs text-slate-500 font-medium">Model Version</p>
+            <p class="text-lg font-bold text-slate-900" id="model-version-header">-</p>
+        </div>
+    </div>
+
+    <!-- Active Alerts Banner -->
+    <div class="rounded-2xl border border-indigo-200/60 bg-indigo-50/50 p-5 flex items-start gap-4 shadow-premium" id="performance-banner">
+        <div>
+            <h4 class="text-sm font-bold text-indigo-800">Model Performance Check</h4>
+            <p class="text-xs text-indigo-700 mt-1">Accuracy is monitored continuously. Retrain the model on the Retraining page if validation accuracy drops.</p>
+        </div>
+    </div>
+
+    <!-- Metrics Cards Grid -->
+    <section class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4" id="metrics-grid">
+        {% for label in ['Accuracy', 'Precision', 'Recall', 'F1-Score'] %}
+        <div class="premium-card p-6 flex items-center justify-between">
+            <div>
+                <p class="text-sm font-medium text-slate-500">{{ label }}</p>
+                <p class="mt-4 text-3xl font-extrabold text-slate-900" id="metric-{{ label.lower().split('-')[0] }}">-</p>
+            </div>
+        </div>
+        {% endfor %}
+    </section>
+
+    <!-- Training Metrics Chart Grid -->
+    <section class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <!-- Metrics Over Time -->
+        <div class="premium-card p-6">
+            <h3 class="text-base font-bold text-slate-800 mb-4">Metrics Over Time</h3>
+            <div class="h-[300px] w-full">
+                <canvas id="metricsOverTimeChart"></canvas>
+            </div>
+        </div>
+        <!-- Training & Validation Loss -->
+        <div class="premium-card p-6">
+            <h3 class="text-base font-bold text-slate-800 mb-4">Training & Validation Loss</h3>
+            <div class="h-[300px] w-full">
+                <canvas id="lossChart"></canvas>
+            </div>
+        </div>
+    </section>
+
+    <!-- Detail Cards Section -->
+    <section class="grid grid-cols-1 gap-5 lg:grid-cols-3">
+        <!-- Training Details -->
+        <div class="premium-card p-6">
+            <h3 class="text-base font-bold text-slate-800 mb-4">Training Details</h3>
+            <dl class="space-y-3" id="training-details-list">
+                <div class="flex items-center justify-between text-sm">
+                    <dt class="text-slate-500">Last Trained</dt>
+                    <dd class="font-semibold text-slate-900" id="detail-lastTrained">-</dd>
+                </div>
+                <div class="flex items-center justify-between text-sm">
+                    <dt class="text-slate-500">Training Samples</dt>
+                    <dd class="font-semibold text-slate-900" id="detail-samples">-</dd>
+                </div>
+                <div class="flex items-center justify-between text-sm">
+                    <dt class="text-slate-500">Validation Samples</dt>
+                    <dd class="font-semibold text-slate-900" id="detail-validationSamples">-</dd>
+                </div>
+                <div class="flex items-center justify-between text-sm">
+                    <dt class="text-slate-500">Duration</dt>
+                    <dd class="font-semibold text-slate-900" id="detail-duration">-</dd>
+                </div>
+            </dl>
+        </div>
+
+        <!-- Model Configuration -->
+        <div class="premium-card p-6">
+            <h3 class="text-base font-bold text-slate-800 mb-4">Model Configuration</h3>
+            <dl class="space-y-3" id="model-config-list">
+                <div class="flex items-center justify-between text-sm">
+                    <dt class="text-slate-500">Algorithm</dt>
+                    <dd class="font-semibold text-slate-900" id="config-algorithm">XGBoost</dd>
+                </div>
+                <div class="flex items-center justify-between text-sm">
+                    <dt class="text-slate-500">Features</dt>
+                    <dd class="font-semibold text-slate-900" id="config-features">-</dd>
+                </div>
+                <div class="flex items-center justify-between text-sm">
+                    <dt class="text-slate-500">Max Depth</dt>
+                    <dd class="font-semibold text-slate-900" id="config-maxDepth">-</dd>
+                </div>
+                <div class="flex items-center justify-between text-sm">
+                    <dt class="text-slate-500">Learning Rate</dt>
+                    <dd class="font-semibold text-slate-900" id="config-learningRate">-</dd>
+                </div>
+            </dl>
+        </div>
+
+        <!-- Production Stats -->
+        <div class="premium-card p-6">
+            <h3 class="text-base font-bold text-slate-800 mb-4">Production Stats</h3>
+            <dl class="space-y-3" id="production-stats-list">
+                <div class="flex items-center justify-between text-sm">
+                    <dt class="text-slate-500">Predictions Today</dt>
+                    <dd class="font-semibold text-slate-900" id="stat-predictions">-</dd>
+                </div>
+                <div class="flex items-center justify-between text-sm">
+                    <dt class="text-slate-500">Avg Latency</dt>
+                    <dd class="font-semibold text-slate-900" id="stat-latency">-</dd>
+                </div>
+                <div class="flex items-center justify-between text-sm">
+                    <dt class="text-slate-500">Uptime</dt>
+                    <dd class="font-semibold text-slate-900" id="stat-uptime">-</dd>
+                </div>
+                <div class="flex items-center justify-between text-sm">
+                    <dt class="text-slate-500">Last Prediction</dt>
+                    <dd class="font-semibold text-slate-900" id="stat-lastPrediction">-</dd>
+                </div>
+            </dl>
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/performance.js"></script>
+{% endblock %}

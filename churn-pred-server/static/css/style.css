@@ -1,0 +1,104 @@
+/* ChurnGuard Custom Stylesheet */
+
+/* Custom scrollbars */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+}
+
+/* Glassmorphism panel effects */
+.panel-glass {
+    background: rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(226, 232, 240, 0.5);
+}
+
+/* Table styling and row hover */
+table tr {
+    transition: background-color 0.15s ease-in-out;
+}
+
+table tbody tr:hover {
+    background-color: rgba(241, 245, 249, 0.5);
+}
+
+/* Active navigation item animations */
+.nav-item {
+    position: relative;
+    overflow: hidden;
+}
+
+.nav-item::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 4px;
+    height: 0%;
+    background-color: #6366f1;
+    border-radius: 0 4px 4px 0;
+    transition: height 0.2s ease-in-out;
+}
+
+.nav-item.bg-indigo-600::after {
+    height: 60%;
+}
+
+/* Status dots animations */
+@keyframes pulse-emerald {
+    0%, 100% {
+        transform: scale(1);
+        opacity: 1;
+    }
+    50% {
+        transform: scale(1.2);
+        opacity: 0.6;
+    }
+}
+
+.status-pulse {
+    animation: pulse-emerald 2s infinite ease-in-out;
+}
+
+/* Premium UI Classes */
+.premium-card {
+    background-color: #ffffff;
+    border-radius: 1rem; /* 16px */
+    border: 1px solid rgba(226, 232, 240, 0.6);
+    box-shadow: 0 10px 40px -10px rgba(0, 0, 0, 0.04);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.premium-card:hover {
+    box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.08);
+    transform: translateY(-2px);
+}
+
+.premium-button {
+    background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+    box-shadow: 0 4px 14px 0 rgba(99, 102, 241, 0.39);
+    transition: all 0.2s ease;
+}
+
+.premium-button:hover {
+    box-shadow: 0 6px 20px rgba(99, 102, 241, 0.23);
+    transform: translateY(-1px);
+}
+
+.premium-button:active {
+    transform: translateY(1px);
+}

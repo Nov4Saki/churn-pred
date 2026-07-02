@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-[#f8fafc] text-slate-900">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}ChurnGuard Dashboard{% endblock %}</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS Play CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Outfit', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: {
+                            DEFAULT: '#6366f1',
+                            hover: '#4f46e5',
+                            foreground: '#ffffff'
+                        },
+                        card: '#ffffff',
+                        border: '#e2e8f0',
+                        background: '#f8fafc',
+                        success: '#22c55e',
+                        warning: '#eab308',
+                        destructive: '#ef4444'
+                    },
+                    boxShadow: {
+                        'premium': '0 10px 40px -10px rgba(0,0,0,0.05)',
+                        'premium-hover': '0 20px 40px -10px rgba(0,0,0,0.08)'
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@0.344.0/dist/umd/lucide.min.js" defer></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js" defer></script>
+    <!-- Custom Style CSS -->
+    <link rel="stylesheet" href="/static/css/style.css">
+    {% block head %}{% endblock %}
+</head>
+<body class="h-full flex font-sans antialiased overflow-hidden text-slate-800">
+    <!-- Sidebar -->
+    <aside class="w-64 border-r border-slate-200/60 bg-white flex flex-col justify-between shrink-0 z-10 shadow-[4px_0_24px_rgba(0,0,0,0.02)]">
+        <div>
+            <!-- Logo Header -->
+            <div class="h-16 flex items-center px-6 border-b border-slate-200/60">
+                <div class="flex items-center gap-2.5">
+                    <span class="font-extrabold text-xl tracking-tight text-indigo-600">ChurnGuard</span>
+                </div>
+            </div>
+            <!-- Navigation -->
+            <nav class="p-4 space-y-1">
+                <a href="/" class="nav-item flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all hover:bg-slate-100 hover:text-indigo-600 {% if request.path == '/' %}bg-indigo-50 text-indigo-700 hover:bg-indigo-50{% else %}text-slate-500{% endif %}">
+                    <span>Dashboard</span>
+                </a>
+                <a href="/customers" class="nav-item flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all hover:bg-slate-100 hover:text-indigo-600 {% if request.path == '/customers' %}bg-indigo-50 text-indigo-700 hover:bg-indigo-50{% else %}text-slate-500{% endif %}">
+                    <span>Customer Insights</span>
+                </a>
+                <a href="/performance" class="nav-item flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all hover:bg-slate-100 hover:text-indigo-600 {% if request.path == '/performance' %}bg-indigo-50 text-indigo-700 hover:bg-indigo-50{% else %}text-slate-500{% endif %}">
+                    <span>Model Performance</span>
+                </a>
+                <a href="/retraining" class="nav-item flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all hover:bg-slate-100 hover:text-indigo-600 {% if request.path == '/retraining' %}bg-indigo-50 text-indigo-700 hover:bg-indigo-50{% else %}text-slate-500{% endif %}">
+                    <span>Model Retraining</span>
+                </a>
+            </nav>
+        </div>
+        <!-- Footer / Version -->
+        <div class="p-6 border-t border-slate-200/60 bg-white/50 backdrop-blur-sm">
+            <div class="flex items-center gap-3">
+                <div class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></div>
+                <div>
+                    <p class="text-xs text-slate-500 font-medium">Model Status</p>
+                    <p class="text-xs font-bold text-slate-700" id="sidebar-model-version">v2.4.1 Active</p>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="flex-1 flex flex-col min-w-0">
+        <!-- Top Bar -->
+        <header class="h-16 bg-white flex items-center justify-between px-8 shrink-0 z-10 shadow-[0_4px_24px_rgba(0,0,0,0.02)] border-b border-slate-200/60">
+            <div class="flex items-center gap-4">
+                <h1 class="text-lg font-bold text-slate-800">{% block page_title %}{% endblock %}</h1>
+            </div>
+            <!-- Notifications / Alert Indicators -->
+            <div class="flex items-center gap-4">
+                <div class="relative cursor-pointer p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-indigo-600 font-semibold text-sm">
+                    Alerts
+                    <span class="absolute top-1 right-0 w-2 h-2 bg-rose-500 rounded-full"></span>
+                </div>
+                <div class="h-8 w-px bg-slate-200"></div>
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center font-bold text-sm text-indigo-700 border border-indigo-200">
+                        AG
+                    </div>
+                    <span class="text-sm font-semibold text-slate-600">Antigravity Partner</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="flex-1 overflow-y-auto p-8 lg:p-10 bg-[#f8fafc]">
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    <!-- Initialize Lucide Icons -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            
+            // Fetch model status for sidebar footer
+            fetch('/api/retraining')
+                .then(r => r.json())
+                .then(data => {
+                    const el = document.getElementById('sidebar-model-version');
+                    if (el && data.currentVersion) {
+                        el.textContent = `${data.currentVersion} Active`;
+                    }
+                })
+                .catch(() => {});
+        });
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

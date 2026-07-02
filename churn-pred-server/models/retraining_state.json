@@ -1,0 +1,65 @@
+{
+  "status": "completed",
+  "lastTraining": "Jul 02, 2026",
+  "currentVersion": "v2.07.02.110651",
+  "currentAccuracy": 89.84,
+  "history": [
+    {
+      "version": "v2.07.02.110651",
+      "trainedAt": "Jul 02, 2026",
+      "duration": "0m 49s",
+      "accuracy": 89.84,
+      "status": "deployed"
+    },
+    {
+      "version": "v2.07.01",
+      "trainedAt": "Jul 01, 2026",
+      "duration": "0m 17s",
+      "accuracy": 91.38,
+      "status": "archived"
+    },
+    {
+      "version": "v2.07.01",
+      "trainedAt": "Jul 01, 2026",
+      "duration": "0m 18s",
+      "accuracy": 90.73,
+      "status": "archived"
+    },
+    {
+      "version": "v2.07.01",
+      "trainedAt": "Jul 01, 2026",
+      "duration": "0m 9s",
+      "accuracy": 91.38,
+      "status": "archived"
+    },
+    {
+      "version": "v2.07.01",
+      "trainedAt": "Jul 01, 2026",
+      "duration": "0m 10s",
+      "accuracy": 91.38,
+      "status": "archived"
+    },
+    {
+      "version": "v2.07.01",
+      "trainedAt": "Jul 01, 2026",
+      "duration": "0m 9s",
+      "accuracy": 91.38,
+      "status": "archived"
+    },
+    {
+      "version": "v2.07.01",
+      "trainedAt": "Jul 01, 2026",
+      "duration": "0m 8s",
+      "accuracy": 91.38,
+      "status": "archived"
+    }
+  ],
+  "availableTrainingData": 99999,
+  "newDataSinceLastTrain": 0,
+  "dataQualityScore": 98.5,
+  "startedAt": "2026-07-02T11:06:01.716359",
+  "completedAt": "2026-07-02T11:06:51.381025",
+  "error": null,
+  "savedModel": "C:\\projects\\Depi_R4\\final\\churn-pred\\churn-pred-server\\models\\churn_model.joblib",
+  "savedVersionedModel": "C:\\projects\\Depi_R4\\final\\churn-pred\\churn-pred-server\\models\\history\\churn_model_20260702_110651.joblib"
+}
