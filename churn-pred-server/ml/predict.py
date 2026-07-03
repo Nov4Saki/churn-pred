@@ -151,6 +151,17 @@ def predict_batch(df):
     """
     model, feature_cols, medians = load_ml_components()
     
+    # Load optimal threshold if available
+    optimal_threshold = 0.5
+    training_info_path = os.path.join(config.MODEL_DIR, 'training_info.json')
+    if os.path.exists(training_info_path):
+        try:
+            with open(training_info_path, 'r') as f:
+                info = json.load(f)
+                optimal_threshold = info.get('metrics', {}).get('optimal_threshold', 0.5)
+        except Exception:
+            pass
+            
     # Keep track of original mobile numbers
     # Ensure mobile_number column exists, otherwise use index
     mobile_col = 'mobile_number' if 'mobile_number' in df.columns else None
@@ -183,7 +194,7 @@ def predict_batch(df):
             risk_level = "Low"
             
         # Prediction decision boundary
-        pred_label = 1 if prob >= 0.5 else 0
+        pred_label = 1 if prob >= optimal_threshold else 0
         
         predictions.append({
             "customer_id": cust_id,
@@ -193,4 +204,5 @@ def predict_batch(df):
         })
         
     return predictions
+
 

@@ -8,6 +8,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
             renderKpiCards(data);
+            renderBusinessMetrics(data.businessMetrics);
             renderAlertBanner(data.performanceAlert);
             renderCharts(data.churnTrend, data.subscriptionDistribution);
             renderRiskSummary(data.riskBreakdown);
@@ -67,6 +68,15 @@ function renderRiskSummary(breakdown) {
     document.getElementById('risk-high').textContent = breakdown.high.toLocaleString();
     document.getElementById('risk-medium').textContent = breakdown.medium.toLocaleString();
     document.getElementById('risk-low').textContent = breakdown.low.toLocaleString();
+}
+
+function renderBusinessMetrics(metrics) {
+    if (metrics) {
+        document.getElementById('biz-rev-at-risk').textContent = `$${metrics.revenueAtRisk.toLocaleString()}`;
+        document.getElementById('biz-saved-rev').textContent = `$${metrics.estimatedSavedRevenue.toLocaleString()}`;
+        document.getElementById('biz-camp-cost').textContent = `$${metrics.campaignCost.toLocaleString()}`;
+        document.getElementById('biz-roi').textContent = `${metrics.roi}%`;
+    }
 }
 
 function renderCharts(trendData, subData) {

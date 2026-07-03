@@ -1,0 +1,15 @@
+.git
+.gitignore
+.pytest_cache
+.ipynb_checkpoints
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+*.db
+*.sqlite
+churn-pred-server/churnguard.db
+churn-pred-server/.pytest_cache
+data/telecom_churn_data.csv
+data/logs/
+prepro&model.ipynb

@@ -12,4 +12,8 @@ apscheduler>=3.10
 python-multipart>=0.0.6
 imbalanced-learn>=0.11
 sqlalchemy>=2.0
+optuna>=3.0
+slowapi>=0.1.9
+
+
 

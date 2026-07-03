@@ -29,6 +29,33 @@
         {% endfor %}
     </section>
 
+    <!-- Business Impact Section -->
+    <div class="space-y-4">
+        <h3 class="text-base font-bold text-slate-800">Business Impact Analysis</h3>
+        <section class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4" id="business-kpi-grid">
+            <div class="premium-card p-6">
+                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Revenue at Risk</span>
+                <p class="text-2xl font-extrabold mt-3 text-rose-600" id="biz-rev-at-risk">$0.00</p>
+                <span class="text-slate-400 text-xs mt-1 block">Based on high/medium risk profiles</span>
+            </div>
+            <div class="premium-card p-6">
+                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Est. Saved Revenue</span>
+                <p class="text-2xl font-extrabold mt-3 text-emerald-600" id="biz-saved-rev">$0.00</p>
+                <span class="text-slate-400 text-xs mt-1 block">Assumed campaign save rates</span>
+            </div>
+            <div class="premium-card p-6">
+                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Campaign Cost (Est.)</span>
+                <p class="text-2xl font-extrabold mt-3 text-slate-800" id="biz-camp-cost">$0.00</p>
+                <span class="text-slate-400 text-xs mt-1 block">Outreach cost: $15 / customer</span>
+            </div>
+            <div class="premium-card p-6">
+                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Estimated Campaign ROI</span>
+                <p class="text-2xl font-extrabold mt-3 text-indigo-600" id="biz-roi">0%</p>
+                <span class="text-slate-400 text-xs mt-1 block">Saved revenue vs campaign cost</span>
+            </div>
+        </section>
+    </div>
+
     <!-- Performance Alert Banner -->
     <div id="performance-alert-banner" class="hidden">
         <div class="rounded-2xl border border-amber-200/60 bg-amber-50 p-5 flex items-start gap-4 shadow-premium">

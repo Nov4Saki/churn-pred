@@ -1,0 +1,19 @@
+subscription_id: "your-azure-subscription-id"
+resource_group: "churnguard-rg"
+workspace_name: "churnguard-aml-ws"
+location: "eastus2"
+
+model:
+  name: "churnguard-model"
+  description: "XGBoost customer churn prediction model"
+  path: "../churn-pred-server/models/churn_model.joblib"
+
+endpoint:
+  name: "churnguard-endpoint"
+  description: "REST API endpoint for real-time customer churn predictions"
+  auth_mode: "key"
+
+deployment:
+  name: "churnguard-blue-deployment"
+  instance_type: "Standard_DS3_v2"
+  instance_count: 1

@@ -1,0 +1,17 @@
+services:
+  churnguard:
+    build: .
+    container_name: churnguard-container
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./data:/app/data
+      - model_store:/app/models
+    environment:
+      - PORT=5000
+      - HOST=0.0.0.0
+      - DEBUG=false
+    restart: always
+
+volumes:
+  model_store:

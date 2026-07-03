@@ -10,7 +10,7 @@ import shutil
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import config
-from ml import preprocess, predict, database, model_registry, scheduler, data_ingestion, data_quality, eda_report
+from ml import preprocess, predict, database, model_registry, scheduler, data_ingestion, data_quality, eda_report, feature_selection, threshold_optimizer
 
 def test_config():
     """Verify database and artifact paths are loaded properly."""
@@ -240,3 +240,70 @@ def test_smote_application():
     assert len(y_res) == 180
     assert np.sum(y_res == 0) == 90
     assert np.sum(y_res == 1) == 90
+
+def test_feature_selection():
+    """Verify feature selection returns a reduced feature list."""
+    # Mock some data
+    np.random.seed(42)
+    X = pd.DataFrame(np.random.randn(100, 10), columns=[f"feat_{i}" for i in range(10)])
+    y = pd.Series(np.random.randint(0, 2, 100))
+    
+    # Use importance method
+    selected = feature_selection.run_feature_selection(X, y, method='importance')
+    assert isinstance(selected, list)
+    assert len(selected) > 0
+    
+    # Clean up file created during test
+    selected_path = os.path.join(os.path.dirname(config.FEATURE_COLS_PATH), 'selected_features.json')
+    if os.path.exists(selected_path):
+        os.remove(selected_path)
+
+def test_threshold_optimization():
+    """Verify optimal threshold solver runs and returns valid threshold."""
+    # Construct labels and mock probabilities
+    y_true = np.array([0, 0, 0, 1, 1, 1])
+    y_probs = np.array([0.1, 0.2, 0.4, 0.6, 0.8, 0.9])
+    
+    # Check that optimizer runs and returns float in (0, 1)
+    opt_t = threshold_optimizer.optimize_threshold(y_true, y_probs)
+    assert isinstance(opt_t, float)
+    assert 0.0 < opt_t < 1.0
+    
+    # Check curve computing
+    curve = threshold_optimizer.compute_threshold_curve(y_true, y_probs, steps=10)
+    assert len(curve) == 10
+    assert "business_cost" in curve[0]
+    
+    # Check business metrics
+    metrics = threshold_optimizer.get_business_metrics([
+        {"risk_level": "High"},
+        {"risk_level": "Medium"},
+        {"risk_level": "Low"}
+    ])
+    assert "revenue_at_risk" in metrics
+    assert "campaign_cost_est" in metrics
+
+def test_api_authentication():
+    """Verify endpoints check API keys when enabled."""
+    from fastapi.testclient import TestClient
+    from app import app
+    
+    original_enabled = config.API_AUTH_ENABLED
+    config.API_AUTH_ENABLED = True
+    
+    try:
+        client = TestClient(app)
+        # Test without key
+        response = client.get("/api/dashboard-metrics")
+        assert response.status_code == 403
+        
+        # Test with invalid key
+        response = client.get("/api/dashboard-metrics", headers={"X-API-Key": "wrong-key"})
+        assert response.status_code == 403
+        
+        # Test with valid key
+        response = client.get("/api/dashboard-metrics", headers={"X-API-Key": config.API_KEYS[0]})
+        assert response.status_code != 403
+    finally:
+        config.API_AUTH_ENABLED = original_enabled
+

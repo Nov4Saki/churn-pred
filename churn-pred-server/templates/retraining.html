@@ -55,8 +55,10 @@
                         <label class="mb-1.5 block text-xs font-semibold text-slate-500 uppercase tracking-wider">Algorithm</label>
                         <select id="config-algo" class="h-10 w-full rounded-md border border-slate-200 bg-white px-4 text-sm text-slate-700 focus:border-indigo-500/50 focus:outline-none focus:ring-2 focus:ring-indigo-500/15">
                             <option value="XGBoost">XGBoost Classifier</option>
-                            <option value="RandomForest" disabled>Random Forest (Coming Soon)</option>
-                            <option value="LightGBM" disabled>LightGBM (Coming Soon)</option>
+                            <option value="RandomForest">Random Forest</option>
+                            <option value="ANN">Artificial Neural Network (MLP)</option>
+                            <option value="VotingEnsemble">Voting Ensemble</option>
+                            <option value="StackingEnsemble">Stacking Ensemble</option>
                         </select>
                     </div>
                     <div>
@@ -79,7 +81,16 @@
                             <option value="90/10">90% Train / 10% Test</option>
                         </select>
                     </div>
-                    <div class="flex items-center gap-2.5 self-end pb-3">
+                    <div>
+                        <label class="mb-1.5 block text-xs font-semibold text-slate-500 uppercase tracking-wider">Tuning Method</label>
+                        <select id="config-tuning" class="h-10 w-full rounded-md border border-slate-200 bg-white px-4 text-sm text-slate-700 focus:border-indigo-500/50 focus:outline-none focus:ring-2 focus:ring-indigo-500/15">
+                            <option value="random">Random Search</option>
+                            <option value="grid">Grid Search</option>
+                            <option value="bayesian">Bayesian (Optuna)</option>
+                            <option value="none">No Tuning (Skip)</option>
+                        </select>
+                    </div>
+                    <div class="flex items-center gap-2.5 self-end pb-3 sm:col-span-2">
                         <input id="config-deploy" type="checkbox" checked class="h-4.5 w-4.5 rounded border-slate-200 text-indigo-600 focus:ring-indigo-500/30 bg-white" />
                         <label for="config-deploy" class="text-sm font-semibold text-slate-700 select-none">Auto-deploy after successful training</label>
                     </div>

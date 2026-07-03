@@ -14,7 +14,13 @@ import config
 from api.routes import router, load_training_status, prewarm_caches
 from ml import train
 
-app = FastAPI(title="ChurnGuard Prediction Server")
+app = FastAPI(
+    title="ChurnGuard Prediction Server",
+    description="REST API server and web interface for predicting customer churn and managing model retraining pipelines.",
+    version="2.0.0",
+    docs_url="/docs",
+    redoc_url="/redoc"
+)
 
 # CORS — allow React dev server to reach API
 app.add_middleware(
@@ -25,11 +31,42 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+from fastapi.responses import JSONResponse
+import time
+
+# In-memory rate limiting cache
+RATE_LIMIT_CACHE = {}
+RATE_LIMIT_WINDOW = 60 # seconds
+RATE_LIMIT_MAX_REQUESTS = 60 # per minute
+
+@app.middleware("http")
+async def rate_limit_middleware(request: Request, call_next):
+    if request.url.path.startswith("/api/"):
+        client_ip = request.client.host if request.client else "unknown"
+        now = time.time()
+        
+        # Clean up old timestamps
+        timestamps = RATE_LIMIT_CACHE.get(client_ip, [])
+        timestamps = [t for t in timestamps if now - t < RATE_LIMIT_WINDOW]
+        
+        if len(timestamps) >= RATE_LIMIT_MAX_REQUESTS:
+            return JSONResponse(
+                status_code=429,
+                content={"detail": "Too many requests. Rate limit exceeded."}
+            )
+            
+        timestamps.append(now)
+        RATE_LIMIT_CACHE[client_ip] = timestamps
+        
+    return await call_next(request)
+
+
 # Mount Static Files
-app.mount("/static", StaticFiles(directory="static"), name="static")
+base_dir = os.path.dirname(os.path.abspath(__file__))
+app.mount("/static", StaticFiles(directory=os.path.join(base_dir, "static")), name="static")
 
 # Initialize Jinja2 Templates
-templates = Jinja2Templates(directory="templates")
+templates = Jinja2Templates(directory=os.path.join(base_dir, "templates"))
 
 # Include REST Router
 app.include_router(router)

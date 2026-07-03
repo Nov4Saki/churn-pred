@@ -16,7 +16,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const payload = {
             iterations: parseInt(document.getElementById('config-estimators').value),
             maxDepth: parseInt(document.getElementById('config-max-depth').value),
-            learningRate: parseFloat(document.getElementById('config-lr').value)
+            learningRate: parseFloat(document.getElementById('config-lr').value),
+            algorithm: document.getElementById('config-algo').value,
+            tuningMethod: document.getElementById('config-tuning').value
         };
 
         fetch('/api/start-retraining', {

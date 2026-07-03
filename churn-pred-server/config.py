@@ -19,13 +19,24 @@ ENCODERS_PATH = os.path.join(MODEL_DIR, 'encoders.joblib')
 SCALER_PATH = os.path.join(MODEL_DIR, 'scaler.joblib')
 OUTLIER_BOUNDS_PATH = os.path.join(MODEL_DIR, 'outlier_bounds.json')
 REGISTRY_PATH = os.path.join(MODEL_DIR, 'registry.json')
+SELECTED_FEATURES_PATH = os.path.join(MODEL_DIR, 'selected_features.json')
 DATABASE_PATH = os.path.join(BASE_DIR, 'churnguard.db')
+
+# Feature Selection Settings
+FEATURE_SELECTION_METHOD = 'importance' # 'importance', 'rfe', or 'mutual_info'
+FEATURE_SELECTION_N = 30
+
 
 # FastAPI Config
 PORT = 5000
 HOST = '0.0.0.0'
 DEBUG = True
 SECRET_KEY = 'churn-guardian-secret-key-12345'
+
+# API Security Configurations
+API_AUTH_ENABLED = False  # Set True to enable API protection via X-API-Key header
+API_KEYS = ['churn-guard-secret-key-12345', 'demo-key-abc']
+
 
 # Data Ingestion Configuration
 # Supported types: 'csv', 'sql', 'blob', 'stream'

@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException, BackgroundTasks, Request, UploadFile, File
+from fastapi import APIRouter, HTTPException, BackgroundTasks, Request, UploadFile, File, Depends
 import os
 import json
 import pandas as pd
@@ -7,9 +7,10 @@ from datetime import datetime
 import io
 
 import config
-from ml import predict, train, preprocess, database, scheduler, data_ingestion, data_quality, eda_report
+from ml import predict, train, preprocess, database, scheduler, data_ingestion, data_quality, eda_report, threshold_optimizer
+from api.auth import verify_api_key
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(verify_api_key)])
 
 
 # List of first names and last names for deterministic generation
@@ -206,6 +207,22 @@ def get_dashboard_metrics():
             metrics_total_cust = total_customers
             metrics_churn_rate = churn_rate
             
+        # Compute business metrics
+        high_cnt = risk_breakdown["high"]
+        med_cnt = risk_breakdown["medium"]
+        avg_rev = 500
+        rev_at_risk = (high_cnt * avg_rev) + (med_cnt * 0.5 * avg_rev)
+        saved_rev = (high_cnt * 0.25 + med_cnt * 0.15) * avg_rev
+        camp_cost = (high_cnt + med_cnt) * 15
+        roi = ((saved_rev - camp_cost) / camp_cost * 100) if camp_cost > 0 else 0.0
+        
+        business_metrics = {
+            "revenueAtRisk": round(rev_at_risk, 2),
+            "estimatedSavedRevenue": round(saved_rev, 2),
+            "campaignCost": round(camp_cost, 2),
+            "roi": round(roi, 2)
+        }
+            
         metrics = {
             "totalCustomers": { "value": metrics_total_cust, "delta": { "value": 12.5, "direction": "up", "isGood": True } },
             "churnRate": { "value": metrics_churn_rate, "delta": { "value": 2.3, "direction": "down", "isGood": True } },
@@ -214,6 +231,7 @@ def get_dashboard_metrics():
             "churnTrend": churn_trend,
             "subscriptionDistribution": sub_dist,
             "riskBreakdown": risk_breakdown,
+            "businessMetrics": business_metrics,
             "performanceAlert": {
                 "title": "Model Performance Status",
                 "message": f"Model version {retraining_status['currentVersion']} is currently deployed with {accuracy}% accuracy."
@@ -358,6 +376,10 @@ def get_model_monitoring():
                     "weeklyDeltas": { "accuracy": 0.8, "precision": 0.5, "recall": 0.7, "f1": 0.6 },
                     "metricsOverTime": metrics_over_time,
                     "loss": loss,
+                    "optimal_threshold": info["metrics"].get("optimal_threshold", 0.5),
+                    "pr_curve": info["metrics"].get("pr_curve", []),
+                    "threshold_curves": info["metrics"].get("threshold_curves", []),
+                    "cv_results": info["metrics"].get("cv_results", {}),
                     "trainingDetails": {
                         "lastTrained": info["lastTrained"],
                         "samples": info["samples"],
@@ -386,6 +408,24 @@ def get_model_monitoring():
         except Exception as e:
             raise HTTPException(status_code=500, detail=f"Error parsing metrics: {e}")
             
+    raise HTTPException(status_code=400, detail="Model has not been trained yet.")
+
+@router.get('/api/threshold-analysis')
+def get_threshold_analysis():
+    """
+    Returns the threshold curves and optimal threshold for the active model.
+    """
+    metrics_path = os.path.join(config.MODEL_DIR, 'training_info.json')
+    if os.path.exists(metrics_path):
+        try:
+            with open(metrics_path, 'r') as f:
+                info = json.load(f)
+                return {
+                    "optimal_threshold": info["metrics"].get("optimal_threshold", 0.5),
+                    "threshold_curves": info["metrics"].get("threshold_curves", [])
+                }
+        except Exception as e:
+            raise HTTPException(status_code=500, detail=f"Error reading threshold analysis: {e}")
     raise HTTPException(status_code=400, detail="Model has not been trained yet.")
 
 @router.get('/api/alerts')

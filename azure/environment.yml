@@ -1,0 +1,15 @@
+name: churnguard-env
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.11
+  - pip
+  - pip:
+      - azureml-defaults
+      - inference-schema[numpy-support]
+      - xgboost>=2.0
+      - scikit-learn>=1.3
+      - pandas>=2.0
+      - numpy>=1.24
+      - joblib>=1.3

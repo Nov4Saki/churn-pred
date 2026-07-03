@@ -30,3 +30,6 @@ data/telecom_churn_data.csv
 # Session logs
 data/logs/
 
+# Historical model binaries
+churn-pred-server/models/history/
+
