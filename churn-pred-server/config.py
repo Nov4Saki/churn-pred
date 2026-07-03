@@ -21,9 +21,24 @@ OUTLIER_BOUNDS_PATH = os.path.join(MODEL_DIR, 'outlier_bounds.json')
 REGISTRY_PATH = os.path.join(MODEL_DIR, 'registry.json')
 DATABASE_PATH = os.path.join(BASE_DIR, 'churnguard.db')
 
-# Flask/FastAPI Config
+# FastAPI Config
 PORT = 5000
 HOST = '0.0.0.0'
 DEBUG = True
 SECRET_KEY = 'churn-guardian-secret-key-12345'
+
+# Data Ingestion Configuration
+# Supported types: 'csv', 'sql', 'blob', 'stream'
+DATA_SOURCE_TYPE = 'csv' 
+
+# SQL Connection Config
+SQL_CONNECTION_STRING = 'sqlite:///churnguard.db'
+SQL_QUERY = 'SELECT * FROM customers'
+
+# Azure Blob Config
+AZURE_CONTAINER = 'churn-data'
+AZURE_BLOB_NAME = 'telecom_churn_data.csv'
+
+# Simulated Streaming/Staging Config
+STREAMING_STAGING_PATH = os.path.join(DATA_DIR, 'telecom_churn_staging.csv')
 

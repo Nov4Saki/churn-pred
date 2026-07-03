@@ -1,9 +1,9 @@
 {
-  "version": "v2.07.02.110651",
+  "version": "v2.07.02.151606",
   "algorithm": "XGBoost",
   "lastTrained": "Jul 02, 2026",
-  "timestamp": "2026-07-02T11:06:51.215129",
-  "duration": "0m 49s",
+  "timestamp": "2026-07-02T15:16:06.889494",
+  "duration": "0m 42s",
   "samples": 79999,
   "validationSamples": 20000,
   "metrics": {
@@ -34,6 +34,6 @@
     }
   },
   "savedModel": "C:\\projects\\Depi_R4\\final\\churn-pred\\churn-pred-server\\models\\churn_model.joblib",
-  "savedVersionedModel": "C:\\projects\\Depi_R4\\final\\churn-pred\\churn-pred-server\\models\\history\\churn_model_20260702_110651.joblib",
+  "savedVersionedModel": "C:\\projects\\Depi_R4\\final\\churn-pred\\churn-pred-server\\models\\history\\churn_model_20260702_151606.joblib",
   "status": "deployed"
 }

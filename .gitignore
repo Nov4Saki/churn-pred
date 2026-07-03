@@ -26,3 +26,7 @@ churn-pred-server/churnguard.db
 
 # Large datasets
 data/telecom_churn_data.csv
+
+# Session logs
+data/logs/
+

@@ -7,7 +7,7 @@ from datetime import datetime
 import io
 
 import config
-from ml import predict, train, preprocess, database, scheduler
+from ml import predict, train, preprocess, database, scheduler, data_ingestion, data_quality, eda_report
 
 router = APIRouter()
 
@@ -66,13 +66,19 @@ _CUSTOMER_INSIGHTS_CACHE = None
 
 def clear_caches():
     """
-    Clears the metrics and customer insights caches.
+    Clears the metrics and customer insights caches, and the DataFrame cache.
     """
     global _DASHBOARD_METRICS_CACHE, _DASHBOARD_METRICS_CACHE_TIME, _CUSTOMER_INSIGHTS_CACHE
+    global _EDA_REPORT_CACHE, _EDA_REPORT_CACHE_TIME, _DATA_QUALITY_CACHE, _DATA_QUALITY_CACHE_TIME
     _DASHBOARD_METRICS_CACHE = None
     _DASHBOARD_METRICS_CACHE_TIME = None
     _CUSTOMER_INSIGHTS_CACHE = None
-    print("In-memory caches cleared.")
+    _EDA_REPORT_CACHE = None
+    _EDA_REPORT_CACHE_TIME = None
+    _DATA_QUALITY_CACHE = None
+    _DATA_QUALITY_CACHE_TIME = None
+    data_ingestion.invalidate_cache()
+    print("All in-memory caches cleared.")
 
 def save_training_status():
     """
@@ -402,7 +408,7 @@ def get_retraining():
     load_training_status()
     return retraining_status
 
-def run_background_retraining(hyperparams, tuning_method, target_algorithm):
+def run_background_retraining(hyperparams, tuning_method, target_algorithm, balance_method='smote'):
     """
     Worker function to retrain model in a separate thread.
     """
@@ -415,7 +421,14 @@ def run_background_retraining(hyperparams, tuning_method, target_algorithm):
     retraining_status["savedVersionedModel"] = None
     save_training_status()
     try:
-        info = train.train_model(hyperparams, tuning_method=tuning_method, target_algorithm=target_algorithm)
+        # Ingest and assess data quality dynamically
+        df = data_ingestion.ingest_data()
+        quality_report = data_quality.compute_quality_report(df)
+        retraining_status["dataQualityScore"] = quality_report["overall_score"]
+        retraining_status["availableTrainingData"] = quality_report["total_rows"]
+        save_training_status()
+        
+        info = train.train_model(hyperparams, tuning_method=tuning_method, target_algorithm=target_algorithm, balance_method=balance_method)
         retraining_status["status"] = "completed"
         retraining_status["completedAt"] = datetime.now().isoformat()
         retraining_status["savedModel"] = info.get("savedModel")
@@ -478,8 +491,9 @@ async def start_retraining(background_tasks: BackgroundTasks, request: Request):
         
     tuning_method = req_data.get('tuningMethod', 'random')
     target_algorithm = req_data.get('algorithm', None)
+    balance_method = req_data.get('balanceMethod', 'smote')
     
-    background_tasks.add_task(run_background_retraining, hyperparams, tuning_method, target_algorithm)
+    background_tasks.add_task(run_background_retraining, hyperparams, tuning_method, target_algorithm, balance_method)
     return {"jobId": f"run-{datetime.now().strftime('%H%M%S')}", "status": "queued"}
 
 @router.post('/api/batch_predict')
@@ -546,4 +560,91 @@ def api_get_scheduler_status():
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+# Cache variables for EDA report and data quality to prevent expensive computations
+_EDA_REPORT_CACHE = None
+_EDA_REPORT_CACHE_TIME = None
+_DATA_QUALITY_CACHE = None
+_DATA_QUALITY_CACHE_TIME = None
 
+@router.get('/api/data-quality')
+def get_data_quality():
+    """
+    Computes data quality and readiness report from the current dataset.
+    Uses a 5-minute cache.
+    """
+    global _DATA_QUALITY_CACHE, _DATA_QUALITY_CACHE_TIME
+    now = datetime.now()
+    if (_DATA_QUALITY_CACHE is not None and
+            _DATA_QUALITY_CACHE_TIME is not None and
+            (now - _DATA_QUALITY_CACHE_TIME).total_seconds() < 300):
+        return _DATA_QUALITY_CACHE
+
+    try:
+        df = data_ingestion.ingest_data()
+        report = data_quality.compute_quality_report(df)
+        _DATA_QUALITY_CACHE = report
+        _DATA_QUALITY_CACHE_TIME = now
+        return report
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.get('/api/eda-report')
+def get_eda_report():
+    """
+    Computes/returns the comprehensive EDA report from the dataset.
+    Uses a 5-minute cache to optimize performance.
+    """
+    global _EDA_REPORT_CACHE, _EDA_REPORT_CACHE_TIME
+    now = datetime.now()
+    if (_EDA_REPORT_CACHE is not None and 
+            _EDA_REPORT_CACHE_TIME is not None and 
+            (now - _EDA_REPORT_CACHE_TIME).total_seconds() < 300):
+        return _EDA_REPORT_CACHE
+
+    try:
+        df = data_ingestion.ingest_data()
+        report = eda_report.generate_eda_report(df)
+        
+        # Cache the report
+        _EDA_REPORT_CACHE = report
+        _EDA_REPORT_CACHE_TIME = now
+        
+        return report
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+def prewarm_caches():
+    """
+    Pre-computes and caches the dashboard metrics, EDA report, and data quality report
+    at startup so that the first page load is instant.
+    """
+    global _DASHBOARD_METRICS_CACHE, _DASHBOARD_METRICS_CACHE_TIME
+    global _EDA_REPORT_CACHE, _EDA_REPORT_CACHE_TIME
+    global _DATA_QUALITY_CACHE, _DATA_QUALITY_CACHE_TIME
+    
+    print("[prewarm] Pre-warming all caches...")
+    try:
+        # 1. Load the CSV into the DataFrame cache (one read for everything)
+        df = data_ingestion.ingest_data()
+        now = datetime.now()
+        
+        # 2. Data quality report
+        print("[prewarm] Computing data quality report...")
+        _DATA_QUALITY_CACHE = data_quality.compute_quality_report(df)
+        _DATA_QUALITY_CACHE_TIME = now
+        
+        # 3. EDA report
+        print("[prewarm] Computing EDA report...")
+        _EDA_REPORT_CACHE = eda_report.generate_eda_report(df)
+        _EDA_REPORT_CACHE_TIME = now
+        
+        # 4. Dashboard metrics (call the endpoint function directly)
+        print("[prewarm] Computing dashboard metrics...")
+        try:
+            get_dashboard_metrics()
+        except Exception:
+            pass  # Non-critical, will be computed on first request
+        
+        print("[prewarm] All caches warmed successfully.")
+    except Exception as e:
+        print(f"[prewarm] Warning: Cache pre-warming failed: {e}. Pages will load on first request.")

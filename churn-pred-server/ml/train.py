@@ -13,10 +13,10 @@ from datetime import datetime
 import time
 
 import config
-from ml import preprocess
+from ml import preprocess, data_ingestion
 from ml import model_registry
 
-def train_model(hyperparams=None, tuning_method='random', target_algorithm=None):
+def train_model(hyperparams=None, tuning_method='random', target_algorithm=None, balance_method='smote'):
     """
     Trains and evaluates Random Forest, XGBoost, and ANN (MLPClassifier).
     Selects the best baseline model, runs hyperparameter tuning (Grid or Random search),
@@ -25,12 +25,8 @@ def train_model(hyperparams=None, tuning_method='random', target_algorithm=None)
     start_time = time.time()
     
     print("--- Training Pipeline Started ---")
-    print(f"Loading dataset from: {config.DATA_PATH}")
-    if not os.path.exists(config.DATA_PATH):
-        raise FileNotFoundError(f"Dataset not found at {config.DATA_PATH}. Please make sure the file is copied or mounted.")
-        
-    # 1. Load data
-    df = pd.read_csv(config.DATA_PATH)
+    # 1. Load data via ingestion module
+    df = data_ingestion.ingest_data()
     print(f"Original dataset shape: {df.shape}")
     
     # 2. Preprocess data (impute, winsorize, label encode, and scale)
@@ -56,9 +52,28 @@ def train_model(hyperparams=None, tuning_method='random', target_algorithm=None)
     y_train, y_test = y.iloc[train_idx], y.iloc[test_idx]
     
     # Handle class imbalance for training
-    num_negative = np.sum(y_train == 0)
-    num_positive = np.sum(y_train == 1)
-    estimated_weight = float(num_negative) / float(num_positive) if num_positive > 0 else 1.0
+    print(f"Class distribution before balancing (train): {np.bincount(y_train)}")
+    
+    X_train_balanced, y_train_balanced = X_train, y_train
+    estimated_weight = 1.0
+    
+    if balance_method == 'smote':
+        print("Applying SMOTE to address class imbalance...")
+        try:
+            from imblearn.over_sampling import SMOTE
+            smote = SMOTE(random_state=42)
+            X_train_balanced, y_train_balanced = smote.fit_resample(X_train, y_train)
+            print(f"Class distribution after SMOTE (train): {np.bincount(y_train_balanced)}")
+            # For tree algorithms fitted on SMOTE output, estimated_weight should be 1.0 (already balanced)
+            estimated_weight = 1.0
+        except Exception as e:
+            print(f"Error applying SMOTE: {e}. Falling back to class weighting.")
+            balance_method = 'class_weight'
+            
+    if balance_method == 'class_weight' or balance_method == 'none':
+        num_negative = np.sum(y_train == 0)
+        num_positive = np.sum(y_train == 1)
+        estimated_weight = float(num_negative) / float(num_positive) if num_positive > 0 else 1.0
     
     # 4. Multi-Model Initialization & Baseline Evaluation
     print("Evaluating baseline models (XGBoost, Random Forest, ANN)...")
@@ -77,7 +92,7 @@ def train_model(hyperparams=None, tuning_method='random', target_algorithm=None)
     rf_base = RandomForestClassifier(
         n_estimators=50,
         max_depth=5,
-        class_weight='balanced',
+        class_weight='balanced' if balance_method != 'smote' else None,
         random_state=42,
         n_jobs=-1
     )
@@ -105,7 +120,7 @@ def train_model(hyperparams=None, tuning_method='random', target_algorithm=None)
         model = baselines[algo_name]
         print(f"Training baseline {algo_name}...")
         t0 = time.time()
-        model.fit(X_train, y_train)
+        model.fit(X_train_balanced, y_train_balanced)
         preds_proba = model.predict_proba(X_test)[:, 1]
         score = roc_auc_score(y_test, preds_proba)
         print(f"Baseline {algo_name} ROC-AUC: {score:.4f} (took {time.time()-t0:.1f}s)")
@@ -165,7 +180,7 @@ def train_model(hyperparams=None, tuning_method='random', target_algorithm=None)
                 n_jobs=-1
             )
             
-        search.fit(X_train, y_train)
+        search.fit(X_train_balanced, y_train_balanced)
         best_model = search.best_estimator_
         best_params = search.best_params_
         print(f"Hyperparameter tuning completed. Best params: {best_params}")
@@ -178,7 +193,7 @@ def train_model(hyperparams=None, tuning_method='random', target_algorithm=None)
             
     # Fit the best model on full training data
     print(f"Fitting final model for {best_base_algo}...")
-    best_model.fit(X_train, y_train)
+    best_model.fit(X_train_balanced, y_train_balanced)
     
     # 6. Evaluate Challenger Model
     y_pred = best_model.predict(X_test)

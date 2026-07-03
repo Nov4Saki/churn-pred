@@ -10,7 +10,7 @@ import shutil
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import config
-from ml import preprocess, predict, database, model_registry, scheduler
+from ml import preprocess, predict, database, model_registry, scheduler, data_ingestion, data_quality, eda_report
 
 def test_config():
     """Verify database and artifact paths are loaded properly."""
@@ -175,3 +175,68 @@ def test_model_registry():
         config.REGISTRY_PATH = original_registry
         if os.path.exists(temp_registry_path):
             os.remove(temp_registry_path)
+
+def test_data_ingestion():
+    """Verify that the CSV data ingestion route loads correctly."""
+    # Ensure config path is set
+    assert config.DATA_PATH is not None
+    if os.path.exists(config.DATA_PATH):
+        df = data_ingestion.ingest_data(source_type='csv')
+        assert len(df) > 0
+        assert isinstance(df, pd.DataFrame)
+
+def test_data_quality():
+    """Test that data quality reports are calculated with correct fields."""
+    mock_df = pd.DataFrame({
+        'mobile_number': [1, 2, 3, 4, 5],
+        'arpu_8': [100.0, 200.0, 150.0, np.nan, 120.0],
+        'churn': [0, 0, 1, 0, 1]
+    })
+    report = data_quality.compute_quality_report(mock_df)
+    assert report["total_rows"] == 5
+    assert "overall_score" in report
+    assert "completeness_score" in report
+    assert report["duplicate_count"] == 0
+    assert report["class_balance"]["churned"] == 2
+    assert report["class_balance"]["retained"] == 3
+
+def test_eda_report():
+    """Test automated EDA report generation structure."""
+    mock_df = pd.DataFrame({
+        'mobile_number': [1, 2, 3, 4, 5],
+        'arpu_8': [100.0, 200.0, 150.0, 120.0, 180.0],
+        'arpu_7': [90.0, 180.0, 140.0, 110.0, 170.0],
+        'arpu_6': [95.0, 190.0, 145.0, 115.0, 175.0],
+        'total_og_mou_8': [10.0, 20.0, 30.0, 40.0, 50.0],
+        'total_og_mou_7': [12.0, 22.0, 32.0, 42.0, 52.0],
+        'total_og_mou_6': [14.0, 24.0, 34.0, 44.0, 54.0],
+        'total_rech_amt_8': [100, 200, 150, 120, 180],
+        'total_rech_amt_7': [90, 180, 140, 110, 170],
+        'total_rech_amt_6': [95, 190, 145, 115, 175],
+        'churn': [0, 0, 1, 0, 1],
+        'aon': [300, 400, 800, 150, 2000]
+    })
+    report = eda_report.generate_eda_report(mock_df)
+    assert "summary" in report
+    assert report["summary"]["churn_rate"] == 40.0
+    assert "monthly_trends" in report
+    assert "arpu" in report["monthly_trends"]
+    assert "subscription_churn" in report
+    assert "tenure_churn" in report
+    assert "correlations" in report
+    assert "findings" in report
+    assert len(report["findings"]) > 0
+
+def test_smote_application():
+    """Verify SMOTE class balancing matches minority/majority counts."""
+    from imblearn.over_sampling import SMOTE
+    # Highly imbalanced dataset
+    X = np.random.randn(100, 4)
+    y = np.array([0] * 90 + [1] * 10)
+    
+    smote = SMOTE(random_state=42)
+    X_res, y_res = smote.fit_resample(X, y)
+    
+    assert len(y_res) == 180
+    assert np.sum(y_res == 0) == 90
+    assert np.sum(y_res == 1) == 90

@@ -1,15 +1,22 @@
 {
   "status": "completed",
   "lastTraining": "Jul 02, 2026",
-  "currentVersion": "v2.07.02.110651",
+  "currentVersion": "v2.07.02.151606",
   "currentAccuracy": 89.84,
   "history": [
+    {
+      "version": "v2.07.02.151606",
+      "trainedAt": "Jul 02, 2026",
+      "duration": "0m 42s",
+      "accuracy": 89.84,
+      "status": "deployed"
+    },
     {
       "version": "v2.07.02.110651",
       "trainedAt": "Jul 02, 2026",
       "duration": "0m 49s",
       "accuracy": 89.84,
-      "status": "deployed"
+      "status": "archived"
     },
     {
       "version": "v2.07.01",
@@ -57,9 +64,9 @@
   "availableTrainingData": 99999,
   "newDataSinceLastTrain": 0,
   "dataQualityScore": 98.5,
-  "startedAt": "2026-07-02T11:06:01.716359",
-  "completedAt": "2026-07-02T11:06:51.381025",
+  "startedAt": "2026-07-02T15:15:24.793678",
+  "completedAt": "2026-07-02T15:16:06.972263",
   "error": null,
   "savedModel": "C:\\projects\\Depi_R4\\final\\churn-pred\\churn-pred-server\\models\\churn_model.joblib",
-  "savedVersionedModel": "C:\\projects\\Depi_R4\\final\\churn-pred\\churn-pred-server\\models\\history\\churn_model_20260702_110651.joblib"
+  "savedVersionedModel": "C:\\projects\\Depi_R4\\final\\churn-pred\\churn-pred-server\\models\\history\\churn_model_20260702_151606.joblib"
 }

@@ -11,7 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
 import config
-from api.routes import router, load_training_status
+from api.routes import router, load_training_status, prewarm_caches
 from ml import train
 
 app = FastAPI(title="ChurnGuard Prediction Server")
@@ -64,6 +64,10 @@ async def performance(request: Request):
 async def retraining(request: Request):
     return templates.TemplateResponse("retraining.html", {"request": request})
 
+@app.get("/eda", response_class=HTMLResponse)
+async def eda(request: Request):
+    return templates.TemplateResponse("eda.html", {"request": request})
+
 def initialize_app():
     """
     Validates environment, initializes database, pre-populates prediction table if empty,
@@ -110,6 +114,10 @@ def initialize_app():
         return False
         
     load_training_status()
+    
+    # Pre-warm all caches so page loads are instant
+    prewarm_caches()
+    
     print("=== Initialization Completed successfully ===")
     return True
 
