@@ -90,7 +90,7 @@ st.sidebar.markdown("<h2 style='margin-top:0;'>ChurnGuard AI</h2>", unsafe_allow
 st.sidebar.markdown("Monitoring & Retraining Interface")
 st.sidebar.divider()
 
-page = st.sidebar.radio("Navigation", ["Dashboard", "Customer Risk Segments", "Model Registry & Retraining"])
+page = st.sidebar.radio("Navigation", ["Dashboard", "Customer Risk Segments", "Model Registry & Retraining", "Log Simulator"])
 
 df_preds = load_predictions()
 registry_data = load_registry()
@@ -301,3 +301,95 @@ elif page == "Model Registry & Retraining":
                 "Status": m.get("status")
             })
         st.dataframe(pd.DataFrame(history_table), use_container_width=True)
+
+elif page == "Log Simulator":
+    st.header("📋 Telecom Event Log Simulator")
+    st.write(
+        "Generate random telecom activity logs simulating call connections, recharges, "
+        "and data usages across various customer behavior profiles, then parse and apply them "
+        "to update the customer master data table and view predictions in real-time."
+    )
+    
+    col_g, col_p = st.columns(2)
+    
+    with col_g:
+        st.subheader("🎲 Log Generator")
+        users_count = st.slider("Simulated Customers", min_value=1, max_value=50, value=5, step=1)
+        events_count = st.slider("Simulated Events", min_value=50, max_value=2000, value=500, step=50)
+        
+        generate_btn = st.button("Generate Random Logs")
+        
+        if generate_btn:
+            with st.spinner("Generating random telecom events..."):
+                try:
+                    # Import dynamically from ml package
+                    from ml import log_generator
+                    simulated_logs = log_generator.generate_random_logs(num_users=users_count, num_events=events_count)
+                    st.session_state['simulated_logs_text'] = "\n".join(simulated_logs)
+                    st.success(f"Generated {len(simulated_logs)} events successfully!")
+                except Exception as e:
+                    st.error(f"Error generating logs: {e}")
+                    
+        if 'simulated_logs_text' in st.session_state:
+            st.text_area("Generated Logs Preview", value=st.session_state['simulated_logs_text'], height=300)
+            st.download_button(
+                label="📥 Download Generated Logs",
+                data=st.session_state['simulated_logs_text'],
+                file_name="simulated_events.log",
+                mime="text/plain"
+            )
+            
+    with col_p:
+        st.subheader("⚙️ Log Parser & Dataset Update")
+        
+        upload_mode = st.radio("Input Method", ["Upload Log File", "Paste Log Lines"])
+        log_content_to_parse = ""
+        
+        if upload_mode == "Upload Log File":
+            uploaded_file = st.file_uploader("Upload simulated_events.log file", type=["log", "txt"])
+            if uploaded_file is not None:
+                log_content_to_parse = uploaded_file.read().decode("utf-8")
+        else:
+            pasted_logs = st.text_area("Paste log lines here", height=200, placeholder="TIMESTAMP: 2014-06-15 10:30:00 | MSISDN: 9990001234 | EVENT: RECHARGE | AMOUNT: 150 | DATA: FALSE")
+            log_content_to_parse = pasted_logs
+            
+        parse_btn = st.button("Apply Events to Dataset")
+        
+        if parse_btn:
+            if not log_content_to_parse.strip():
+                st.warning("Please upload a file or paste log lines first.")
+            else:
+                with st.spinner("Processing event logs and updating database..."):
+                    try:
+                        # Call the FastAPI endpoint
+                        files = {"file": ("events.log", log_content_to_parse, "text/plain")}
+                        resp = requests.post(f"{FASTAPI_URL}/api/logs/parse", files=files)
+                        
+                        if resp.status_code == 200:
+                            resp_data = resp.json()
+                            st.success(resp_data.get("message", "Logs processed successfully!"))
+                            st.info(f"Updated {resp_data.get('updated_count', 0)} customers, and updated {resp_data.get('predictions_updated', 0)} model predictions.")
+                            
+                            # Display updated customer risk stats
+                            modified = resp_data.get("modified_msisdns", [])
+                            if modified:
+                                # Query SQLite to get their latest prediction
+                                conn = get_db_connection()
+                                ids_str = ",".join([f"'{m}'" for m in modified] + [f"{m}" for m in modified if m.isdigit()])
+                                updated_df = pd.read_sql_query(f"""
+                                    SELECT customer_id, prediction, probability, risk_level, created_at, batch_id
+                                    FROM predictions
+                                    WHERE customer_id IN ({ids_str})
+                                    GROUP BY customer_id
+                                    HAVING id = MAX(id)
+                                    ORDER BY id DESC
+                                """, conn)
+                                conn.close()
+                                
+                                if not updated_df.empty:
+                                    st.subheader("🎯 Updated Customer Risk Status")
+                                    st.dataframe(updated_df, use_container_width=True)
+                        else:
+                            st.error(f"Failed to process logs: {resp.text}")
+                    except Exception as e:
+                        st.error(f"Error calling backend: {e}. Is the FastAPI server running?")

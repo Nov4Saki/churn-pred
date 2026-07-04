@@ -7,7 +7,7 @@ from datetime import datetime
 import io
 
 import config
-from ml import predict, train, preprocess, database, scheduler, data_ingestion, data_quality, eda_report, threshold_optimizer
+from ml import predict, train, preprocess, database, scheduler, data_ingestion, data_quality, eda_report, threshold_optimizer, log_parser, log_generator
 from api.auth import verify_api_key
 
 router = APIRouter(dependencies=[Depends(verify_api_key)])
@@ -596,6 +596,88 @@ def api_get_scheduler_status():
         return {
             "running": scheduler.scheduler.running,
             "jobs": scheduler.get_scheduler_jobs()
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.post('/api/logs/parse')
+async def api_parse_logs(file: UploadFile = File(...)):
+    """
+    Receives a text file containing telecom event logs,
+    parses them, updates the master CSV dataset, re-runs predictions for modified customers,
+    stores them in SQLite, and clears the API caches.
+    """
+    try:
+        contents = await file.read()
+        text = contents.decode('utf-8')
+        
+        # Save to temp log file
+        temp_log_path = os.path.join(config.MODEL_DIR, "uploaded_events.log")
+        with open(temp_log_path, 'w', encoding='utf-8') as f:
+            f.write(text)
+            
+        # Parse logs and update telecom_churn_data.csv
+        modified_msisdns = log_parser.parse_log_file(temp_log_path, config.DATA_PATH)
+        
+        # Clean up temp file
+        if os.path.exists(temp_log_path):
+            os.remove(temp_log_path)
+            
+        if not modified_msisdns:
+            return {
+                "success": True,
+                "message": "No valid log lines or MSISDNs found in the uploaded file.",
+                "updated_count": 0,
+                "predictions_updated": 0
+            }
+            
+        # Invalidate caches
+        clear_caches()
+        
+        # Ingest updated dataframe
+        df = data_ingestion.ingest_data(force_reload=True)
+        
+        # Run prediction for modified customers
+        modified_ids = []
+        for m in modified_msisdns:
+            try:
+                modified_ids.append(int(m))
+            except ValueError:
+                pass
+            modified_ids.append(str(m))
+            modified_ids.append(float(m) if m.isdigit() else m)
+            
+        sub_df = df[df['mobile_number'].isin(modified_ids)]
+        
+        predictions_updated = 0
+        if len(sub_df) > 0:
+            # Predict
+            predictions = predict.predict_batch(sub_df)
+            # Store in predictions database
+            database.store_predictions(predictions, batch_id=f"log-update-{datetime.now().strftime('%Y%m%d-%H%M%S')}")
+            predictions_updated = len(predictions)
+            
+        return {
+            "success": True,
+            "message": f"Successfully parsed logs and updated {len(modified_msisdns)} customer records.",
+            "updated_count": len(modified_msisdns),
+            "predictions_updated": predictions_updated,
+            "modified_msisdns": list(modified_msisdns)
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.get('/api/logs/generate')
+def api_generate_logs(users: int = 5, events: int = 500):
+    """
+    Generates a set of random telecom logs for testing log parsing.
+    """
+    try:
+        log_lines = log_generator.generate_random_logs(num_users=users, num_events=events)
+        return {
+            "success": True,
+            "count": len(log_lines),
+            "logs": log_lines
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
